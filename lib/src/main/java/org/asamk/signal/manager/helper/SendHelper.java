@@ -36,6 +36,7 @@ import org.whispersystems.signalservice.api.messages.SignalServiceDataMessage;
 import org.whispersystems.signalservice.api.messages.SignalServiceEditMessage;
 import org.whispersystems.signalservice.api.messages.SignalServiceReceiptMessage;
 import org.whispersystems.signalservice.api.messages.SignalServiceTypingMessage;
+import org.whispersystems.signalservice.api.messages.calls.SignalServiceCallMessage;
 import org.whispersystems.signalservice.api.messages.multidevice.SentTranscriptMessage;
 import org.whispersystems.signalservice.api.messages.multidevice.SignalServiceSyncMessage;
 import org.whispersystems.signalservice.api.push.DistributionId;
@@ -229,6 +230,19 @@ public class SendHelper {
         final var result = handleSendMessage(recipientId,
                 (messageSender, address, unidentifiedAccess, includePniSignature) -> messageSender.sendTyping(List.of(
                         address), List.of(unidentifiedAccess), message, null).getFirst());
+        handleSendMessageResult(result);
+        return result;
+    }
+
+    public SendMessageResult sendCallMessage(SignalServiceCallMessage callMessage, RecipientId recipientId) {
+        final var result = handleSendMessage(recipientId,
+                (messageSender, address, unidentifiedAccess, includePniSignature) -> {
+                    messageSender.sendCallMessage(address,
+                            context.getUnidentifiedAccessHelper().getAccessFor(recipientId),
+                            callMessage);
+                    // sendCallMessage doesn't return a SendMessageResult, so we create a success result
+                    return SendMessageResult.success(address, List.of(), true, false, -1, Optional.empty());
+                });
         handleSendMessageResult(result);
         return result;
     }
