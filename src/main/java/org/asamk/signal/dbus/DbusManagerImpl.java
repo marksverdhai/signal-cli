@@ -414,6 +414,20 @@ public class DbusManagerImpl implements Manager {
     }
 
     @Override
+    public SendMessageResults sendCallMessage(
+            final RecipientIdentifier.Single recipient,
+            final long callId,
+            final String offerOpaque,
+            final String offerType,
+            final String answerOpaque,
+            final List<String> iceOpaque,
+            final String hangupType,
+            final boolean isBusy
+    ) throws IOException, UnregisteredRecipientException {
+        throw new UnsupportedOperationException("Call messages not supported via DBus");
+    }
+
+    @Override
     public SendMessageResults sendReadReceipt(final RecipientIdentifier.Single sender, final List<Long> messageIds) {
         signal.sendReadReceipt(sender.getIdentifier(), messageIds);
         return new SendMessageResults(0, Map.of());

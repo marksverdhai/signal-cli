@@ -238,7 +238,7 @@ public class SendHelper {
         final var result = handleSendMessage(recipientId,
                 (messageSender, address, unidentifiedAccess, includePniSignature) -> {
                     messageSender.sendCallMessage(address,
-                            context.getUnidentifiedAccessHelper().getAccessFor(recipientId),
+                            unidentifiedAccess,
                             callMessage);
                     // sendCallMessage doesn't return a SendMessageResult, so we create a success result
                     return SendMessageResult.success(address, List.of(), true, false, -1, Optional.empty());

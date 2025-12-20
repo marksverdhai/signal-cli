@@ -759,17 +759,18 @@ public class ManagerImpl implements Manager {
                     ? OfferMessage.Type.VIDEO_CALL
                     : OfferMessage.Type.AUDIO_CALL;
             var offer = new OfferMessage(callId, type, Base64.decode(offerOpaque));
-            callMessage = SignalServiceCallMessage.forOffer(offer, true, null);
+            callMessage = SignalServiceCallMessage.forOffer(offer, null);
         } else if (answerOpaque != null && !answerOpaque.isEmpty()) {
             // Create answer message
             var answer = new AnswerMessage(callId, Base64.decode(answerOpaque));
-            callMessage = SignalServiceCallMessage.forAnswer(answer, true, null);
+            callMessage = SignalServiceCallMessage.forAnswer(answer, null);
         } else if (iceOpaque != null && !iceOpaque.isEmpty()) {
             // Create ICE update messages
-            var iceUpdates = iceOpaque.stream()
-                    .map(ice -> new IceUpdateMessage(callId, Base64.decode(ice)))
-                    .toList();
-            callMessage = SignalServiceCallMessage.forIceUpdates(iceUpdates, true, null);
+            var iceUpdates = new ArrayList<IceUpdateMessage>();
+            for (var ice : iceOpaque) {
+                iceUpdates.add(new IceUpdateMessage(callId, Base64.decode(ice)));
+            }
+            callMessage = SignalServiceCallMessage.forIceUpdates(iceUpdates, null);
         } else if (hangupType != null && !hangupType.isEmpty()) {
             // Create hangup message
             var type = switch (hangupType.toUpperCase()) {
@@ -780,11 +781,11 @@ public class ManagerImpl implements Manager {
                 default -> HangupMessage.Type.NORMAL;
             };
             var hangup = new HangupMessage(callId, type, 0);
-            callMessage = SignalServiceCallMessage.forHangup(hangup, true, null);
+            callMessage = SignalServiceCallMessage.forHangup(hangup, null);
         } else if (isBusy) {
             // Create busy message
             var busy = new BusyMessage(callId);
-            callMessage = SignalServiceCallMessage.forBusy(busy, true, null);
+            callMessage = SignalServiceCallMessage.forBusy(busy, null);
         } else {
             throw new IllegalArgumentException("Must specify one of: offerOpaque, answerOpaque, iceOpaque, hangupType, or isBusy");
         }
