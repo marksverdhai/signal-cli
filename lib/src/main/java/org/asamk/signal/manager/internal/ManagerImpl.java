@@ -105,6 +105,12 @@ import org.whispersystems.signalservice.api.messages.SignalServiceDataMessage;
 import org.whispersystems.signalservice.api.messages.SignalServicePreview;
 import org.whispersystems.signalservice.api.messages.SignalServiceReceiptMessage;
 import org.whispersystems.signalservice.api.messages.SignalServiceTypingMessage;
+import org.whispersystems.signalservice.api.messages.calls.AnswerMessage;
+import org.whispersystems.signalservice.api.messages.calls.BusyMessage;
+import org.whispersystems.signalservice.api.messages.calls.HangupMessage;
+import org.whispersystems.signalservice.api.messages.calls.IceUpdateMessage;
+import org.whispersystems.signalservice.api.messages.calls.OfferMessage;
+import org.whispersystems.signalservice.api.messages.calls.SignalServiceCallMessage;
 import org.whispersystems.signalservice.api.messages.multidevice.DeviceInfo;
 import org.whispersystems.signalservice.api.push.ServiceIdType;
 import org.whispersystems.signalservice.api.push.exceptions.CdsiResourceExhaustedException;
@@ -729,6 +735,65 @@ public class ManagerImpl implements Manager {
             Set<RecipientIdentifier> recipients
     ) throws IOException, NotAGroupMemberException, GroupNotFoundException, GroupSendingNotAllowedException {
         return sendTypingMessage(action.toSignalService(), recipients);
+    }
+
+    @Override
+    public SendMessageResults sendCallMessage(
+            RecipientIdentifier.Single recipient,
+            long callId,
+            String offerOpaque,
+            String offerType,
+            String answerOpaque,
+            List<String> iceOpaque,
+            String hangupType,
+            boolean isBusy
+    ) throws IOException, UnregisteredRecipientException {
+        final var recipientId = context.getRecipientHelper().resolveRecipient(recipient);
+        final var timestamp = System.currentTimeMillis();
+
+        SignalServiceCallMessage callMessage;
+
+        if (offerOpaque != null && !offerOpaque.isEmpty()) {
+            // Create offer message
+            var type = "VIDEO_CALL".equals(offerType)
+                    ? OfferMessage.Type.VIDEO_CALL
+                    : OfferMessage.Type.AUDIO_CALL;
+            var offer = new OfferMessage(callId, type, Base64.decode(offerOpaque));
+            callMessage = SignalServiceCallMessage.forOffer(offer, null);
+        } else if (answerOpaque != null && !answerOpaque.isEmpty()) {
+            // Create answer message
+            var answer = new AnswerMessage(callId, Base64.decode(answerOpaque));
+            callMessage = SignalServiceCallMessage.forAnswer(answer, null);
+        } else if (iceOpaque != null && !iceOpaque.isEmpty()) {
+            // Create ICE update messages
+            var iceUpdates = new ArrayList<IceUpdateMessage>();
+            for (var ice : iceOpaque) {
+                iceUpdates.add(new IceUpdateMessage(callId, Base64.decode(ice)));
+            }
+            callMessage = SignalServiceCallMessage.forIceUpdates(iceUpdates, null);
+        } else if (hangupType != null && !hangupType.isEmpty()) {
+            // Create hangup message
+            var type = switch (hangupType.toUpperCase()) {
+                case "ACCEPTED" -> HangupMessage.Type.ACCEPTED;
+                case "DECLINED" -> HangupMessage.Type.DECLINED;
+                case "BUSY" -> HangupMessage.Type.BUSY;
+                case "NEED_PERMISSION" -> HangupMessage.Type.NEED_PERMISSION;
+                default -> HangupMessage.Type.NORMAL;
+            };
+            var hangup = new HangupMessage(callId, type, 0);
+            callMessage = SignalServiceCallMessage.forHangup(hangup, null);
+        } else if (isBusy) {
+            // Create busy message
+            var busy = new BusyMessage(callId);
+            callMessage = SignalServiceCallMessage.forBusy(busy, null);
+        } else {
+            throw new IllegalArgumentException("Must specify one of: offerOpaque, answerOpaque, iceOpaque, hangupType, or isBusy");
+        }
+
+        final var result = context.getSendHelper().sendCallMessage(callMessage, recipientId);
+        final var results = new HashMap<RecipientIdentifier, List<SendMessageResult>>();
+        results.put(recipient, List.of(toSendMessageResult(result)));
+        return new SendMessageResults(timestamp, results);
     }
 
     @Override

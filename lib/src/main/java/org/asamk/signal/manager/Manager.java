@@ -191,6 +191,29 @@ public interface Manager extends Closeable {
             Set<RecipientIdentifier> recipients
     ) throws IOException, NotAGroupMemberException, GroupNotFoundException, GroupSendingNotAllowedException;
 
+    /**
+     * Send a call signaling message to a recipient.
+     *
+     * @param recipient    The recipient to send the call message to
+     * @param callId       The unique call identifier
+     * @param offerOpaque  Base64-encoded opaque offer data (for offer messages)
+     * @param offerType    Type of offer: AUDIO_CALL or VIDEO_CALL (for offer messages)
+     * @param answerOpaque Base64-encoded opaque answer data (for answer messages)
+     * @param iceOpaque    List of base64-encoded opaque ICE candidates (for ice update messages)
+     * @param hangupType   Type of hangup (for hangup messages)
+     * @param isBusy       Send a busy signal (for busy messages)
+     */
+    SendMessageResults sendCallMessage(
+            RecipientIdentifier.Single recipient,
+            long callId,
+            String offerOpaque,
+            String offerType,
+            String answerOpaque,
+            List<String> iceOpaque,
+            String hangupType,
+            boolean isBusy
+    ) throws IOException, UnregisteredRecipientException;
+
     SendMessageResults sendReadReceipt(RecipientIdentifier.Single sender, List<Long> messageIds);
 
     SendMessageResults sendViewedReceipt(RecipientIdentifier.Single sender, List<Long> messageIds);
